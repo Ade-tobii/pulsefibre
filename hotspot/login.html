@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="pragma" content="no-cache">
+<meta http-equiv="expires" content="-1">
+<title>PulseFibre · Sign in</title>
+<!--
+  MikroTik hotspot login page. Upload this folder's files to the router's "hotspot" directory
+  (Files → hotspot/). $(…) placeholders are filled in by RouterOS. Keep everything inline:
+  before login the phone can't load anything from the internet.
+-->
+<style>
+:root{color-scheme:light;--page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6f6d68;--line:#e1e0d9;--brand:#1c5cab;--brand2:#184f95;--onbrand:#fff;--soft:#cde2fb;--crit:#b42525;--critbg:rgba(208,59,59,.08)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#9a9890;--line:#2c2c2a;--brand:#3987e5;--brand2:#5598e7;--onbrand:#0b0b0b;--soft:#184f95;--crit:#e66767;--critbg:rgba(230,103,103,.12)}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{width:100%;max-width:380px}
+.brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:22px;text-align:center}
+.brand b{font-size:22px;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--ink2);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+h1{margin:0 0 14px;font-size:18px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=password]{width:100%;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:16px}
+input:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:var(--brand)}
+.pw{position:relative}
+.pw button{position:absolute;right:6px;top:6px;height:34px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink2);font-size:13px;cursor:pointer}
+.go{margin-top:20px;width:100%;height:48px;border:0;border-radius:10px;background:var(--brand);color:var(--onbrand);font-size:16px;font-weight:600;cursor:pointer}
+.go:hover{background:var(--brand2)}
+.err{margin:0 0 6px;padding:10px 12px;border-radius:10px;background:var(--critbg);color:var(--crit);font-size:14px}
+.help{margin-top:18px;font-size:13px;color:var(--muted);text-align:center}
+.help b{color:var(--ink2)}
+.err a{color:inherit;font-weight:600}
+.agree{display:flex;gap:10px;align-items:flex-start;margin:18px 0 0;font-weight:400;font-size:14px;color:var(--ink2)}
+.agree input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--brand)}
+.agree a,.agreed a{color:var(--brand);font-weight:600}
+.agreed{margin:16px 0 0;font-size:13px;color:var(--ink2)}
+.new{margin-top:16px;padding:16px;border-radius:14px;background:var(--soft);font-size:14px}
+.new h2{margin:0 0 4px;font-size:16px}
+.new p{margin:0 0 10px;color:var(--ink2)}
+.new ul{margin:0 0 12px;padding-left:18px}
+.new li{margin:2px 0}
+.cta{display:flex;align-items:center;justify-content:center;height:44px;margin-top:8px;border-radius:10px;font-weight:600;text-decoration:none;font-size:15px}
+.wa{background:#1a7f37;color:#fff}
+.see{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+</style>
+</head>
+<body>
+$(if chap-id)
+<form name="sendin" action="$(link-login-only)" method="post" style="display:none">
+  <input type="hidden" name="username">
+  <input type="hidden" name="password">
+  <input type="hidden" name="dst" value="$(link-orig)">
+  <input type="hidden" name="popup" value="true">
+</form>
+<script src="/md5.js"></script>
+<script>
+  // CHAP: the password never travels in clear text over the Wi-Fi.
+  function doLogin() {
+    document.sendin.username.value = document.login.username.value.trim().toLowerCase();
+    document.sendin.password.value = hexMD5('$(chap-id)' + document.login.password.value.trim() + '$(chap-challenge)');
+    document.sendin.submit();
+    return false;
+  }
+</script>
+$(endif)
+
+<main class="wrap">
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1c5cab"/><path d="M5 17h5l3-7 5 13 3-6h6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>PulseFibre</b>
+    <p>Fast home internet for our building</p>
+  </div>
+
+  <div class="card">
+    <h1>Sign in to get online</h1>
+    $(if error)<div class="err" role="alert" id="err" data-raw="$(error)"><span id="err-msg">$(error)</span> <a id="err-link" hidden></a></div>$(endif)
+
+    <form name="login" action="$(link-login-only)" method="post" $(if chap-id)onsubmit="return doLogin()"$(endif)>
+      <input type="hidden" name="dst" value="$(link-orig)">
+      <input type="hidden" name="popup" value="true">
+
+      <label for="u">Username</label>
+      <input id="u" type="text" name="username" value="$(username)" placeholder="e.g. flat-2-ada" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+
+      <label for="p">Password</label>
+      <div class="pw">
+        <input id="p" type="password" name="password" autocomplete="current-password" required>
+        <button type="button" onclick="var p=document.getElementById('p');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Show':'Hide'">Show</button>
+      </div>
+
+      <label class="agree" id="agree-row">
+        <input type="checkbox" id="agree" required>
+        <span>I agree to the <a href="terms.html">PulseFibre Terms of Use</a>, including the rules on sharing and devices.</span>
+      </label>
+      <p class="agreed" id="agreed-note" hidden>✓ You've accepted the <a href="terms.html">Terms of Use</a> on this device.</p>
+
+      <button class="go" type="submit">Connect</button>
+    </form>
+  </div>
+
+  <section class="new" aria-labelledby="new-h">
+    <h2 id="new-h">New to PulseFibre?</h2>
+    <p>You're connected to our Wi-Fi, but the internet only opens once you have a plan.</p>
+    <ul>
+      <li><b>Unlimited</b>: ₦10,000 for 30 days</li>
+      <li><b>Flexi bundles</b> from ₦2,000. Data that lasts up to 90 days, so power cuts don't waste it</li>
+      <li><b>Day Pass</b>: ₦500 for 24 hours</li>
+    </ul>
+    <a class="cta wa" id="join-wa" href="#">Join on WhatsApp</a>
+    <a class="cta see" id="join-plans" href="#">See all plans &amp; prices</a>
+  </section>
+
+  <p class="help">Already a customer? Your username and password are in the WhatsApp message we sent you.</p>
+</main>
+<script>
+  // ── Set these two once before uploading to the router ─────────────────────
+  var PORTAL = 'https://admin.pulsefibre.ng';   // your PulseFibre address (allowed before login)
+  var OWNER_WHATSAPP = '2348000000000';          // your WhatsApp number, international format, no +
+  // ───────────────────────────────────────────────────────────────────────────
+  var wa = 'https://wa.me/' + OWNER_WHATSAPP + '?text=';
+  document.getElementById('join-wa').href = wa + encodeURIComponent("Hi, I'd like to join PulseFibre. My name and flat: ");
+  document.getElementById('join-plans').href = PORTAL + '/join';
+
+  // Terms: ask on a device's first sign-in; remember acceptance here (bump when terms.json version changes).
+  var TERMS_VERSION = '2026-11-24';
+  (function () {
+    var box = document.getElementById('agree');
+    try {
+      if (localStorage.getItem('pf_terms') === TERMS_VERSION) {
+        box.checked = true;
+        document.getElementById('agree-row').hidden = true;
+        document.getElementById('agreed-note').hidden = false;
+      }
+    } catch (e) {}
+    document.login.addEventListener('submit', function () {
+      try { localStorage.setItem('pf_terms', TERMS_VERSION); } catch (e) {}
+    });
+  })();
+
+  // Turn RouterOS's technical login errors into plain language with the next step.
+  (function () {
+    var box = document.getElementById('err');
+    if (!box) return;
+    var raw = (box.getAttribute('data-raw') || '').toLowerCase();
+    var msg = document.getElementById('err-msg'), link = document.getElementById('err-link');
+    function show(text, linkText, href) {
+      msg.textContent = text;
+      if (linkText) { link.textContent = linkText; link.href = href; link.hidden = false; }
+    }
+    if (raw.indexOf('invalid') > -1 || raw.indexOf('password') > -1) {
+      show("That username or password isn't right. Check the WhatsApp message we sent you.");
+    } else if (raw.indexOf('limit') > -1 || raw.indexOf('traffic') > -1) {
+      show('Your data is used up.', 'Top up or renew', PORTAL + '/my');
+    } else if (raw.indexOf('no more sessions') > -1 || raw.indexOf('already') > -1) {
+      show("You're already connected on the maximum number of devices for your plan. Sign out on another device first.");
+    } else if (raw.indexOf('disabled') > -1 || raw.indexOf('not allowed') > -1 || raw.indexOf('expired') > -1) {
+      show("Your plan isn't active right now. It may have ended or your data may be used up.", 'Renew your plan', PORTAL + '/my');
+    }
+  })();
+
+  try { document.login.username.value ? document.login.password.focus() : document.login.username.focus() } catch (e) {}
+</script>
+</body>
+</html>

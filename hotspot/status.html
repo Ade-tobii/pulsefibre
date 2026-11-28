@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="pragma" content="no-cache">
+<meta http-equiv="expires" content="-1">
+$(if refresh-timeout)<meta http-equiv="refresh" content="$(refresh-timeout-secs)">$(endif)
+<title>PulseFibre · Connected</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6f6d68;--line:#e1e0d9;--brand:#1c5cab;--onbrand:#fff;--track:#cde2fb;--fill:#2a78d6;--warn:#fab219;--crit:#d03b3b;--good:#006300}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#9a9890;--line:#2c2c2a;--brand:#3987e5;--onbrand:#0b0b0b;--track:#184f95;--fill:#3987e5;--good:#0ca30c}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{width:100%;max-width:380px}
+.ok{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--good);margin-bottom:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+.big{font-size:44px;font-weight:650;letter-spacing:-.02em;margin:6px 0 0}
+.sub{margin:2px 0 0;color:var(--ink2);font-size:14px}
+.meter{margin-top:16px;height:10px;border-radius:99px;background:var(--track);overflow:hidden}
+.meter span{display:block;height:100%;border-radius:99px;background:var(--fill)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:18px 0 0;font-size:14px}
+dt{color:var(--ink2)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.btn{display:flex;align-items:center;justify-content:center;height:46px;margin-top:12px;border-radius:10px;font-weight:600;text-decoration:none;font-size:15px}
+.primary{background:var(--brand);color:var(--onbrand)}
+.secondary{border:1px solid var(--line);color:var(--ink)}
+.muted{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="ok"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>You're online</p>
+  <div class="card">
+    <div id="data" hidden>
+      <p class="sub">Data left</p>
+      <p class="big" id="left">–</p>
+      <p class="sub" id="of"></p>
+      <div class="meter" role="meter" aria-label="Data used" id="meter"><span id="fill" style="width:0"></span></div>
+    </div>
+    <div id="unl" hidden>
+      <p class="sub">Your plan</p>
+      <p class="big">Unlimited</p>
+      <p class="sub">No data limit on this plan</p>
+    </div>
+    <dl>
+      <dt>Signed in as</dt><dd>$(username)</dd>
+      <dt>This session</dt><dd>$(uptime)</dd>
+      <dt>Downloaded</dt><dd>$(bytes-out-nice)</dd>
+      <dt>Uploaded</dt><dd>$(bytes-in-nice)</dd>
+      $(if session-time-left)<dt>Time left</dt><dd>$(session-time-left)</dd>$(endif)
+    </dl>
+    <a class="btn primary" id="portal" href="#">My account: plan, expiry & renew</a>
+    <a class="btn secondary" href="$(link-logout)">Sign out of this device</a>
+  </div>
+  <p class="muted">Keep this page closed. You stay connected until your plan ends.</p>
+</main>
+<script>
+  // Set once when uploading to the router: your PulseFibre portal address.
+  var PORTAL_URL = 'https://admin.pulsefibre.ng/my';
+  document.getElementById('portal').href = PORTAL_URL;
+
+  function nice(b) {
+    var g = 1073741824, m = 1048576;
+    if (b >= g) return (b / g).toFixed(b >= 10 * g ? 0 : 1) + ' GB';
+    return Math.round(b / m) + ' MB';
+  }
+  var remain = parseInt('$(remain-bytes-total)', 10);
+  var limit = parseInt('$(limit-bytes-total)', 10);
+  if (limit > 0 && !isNaN(remain)) {
+    var used = Math.max(0, limit - remain), ratio = Math.min(1, used / limit);
+    document.getElementById('data').hidden = false;
+    document.getElementById('left').textContent = nice(remain);
+    document.getElementById('of').textContent = 'of ' + nice(limit) + ' · ' + nice(used) + ' used';
+    var fill = document.getElementById('fill');
+    fill.style.width = (ratio * 100) + '%';
+    if (ratio >= 1) fill.style.background = 'var(--crit)'; else if (ratio >= .8) fill.style.background = 'var(--warn)';
+    document.getElementById('meter').setAttribute('aria-valuetext', nice(used) + ' of ' + nice(limit) + ' used');
+  } else {
+    document.getElementById('unl').hidden = false;
+  }
+</script>
+</body>
+</html>

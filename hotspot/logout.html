@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="pragma" content="no-cache">
+<meta http-equiv="expires" content="-1">
+<title>PulseFibre · Signed out</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--line:#e1e0d9;--brand:#1c5cab;--onbrand:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--line:#2c2c2a;--brand:#3987e5;--onbrand:#0b0b0b}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.card{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;text-align:center}
+h1{margin:0 0 6px;font-size:20px}
+p{margin:0;color:var(--ink2);font-size:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:16px 0 0;font-size:14px;text-align:left}
+dt{color:var(--ink2)}dd{margin:0;text-align:right}
+a{display:flex;align-items:center;justify-content:center;height:46px;margin-top:18px;border-radius:10px;background:var(--brand);color:var(--onbrand);font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>You've signed out</h1>
+  <p>This device is no longer using your PulseFibre plan.</p>
+  <dl>
+    <dt>Session</dt><dd>$(uptime)</dd>
+    <dt>Downloaded</dt><dd>$(bytes-out-nice)</dd>
+    <dt>Uploaded</dt><dd>$(bytes-in-nice)</dd>
+  </dl>
+  <a href="$(link-login)">Sign in again</a>
+</main>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "name": "pulsefibre-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PulseFibre API: tenants, plans, payments, subscriptions, usage and network control",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "node src/db/cli.js migrate",
+    "db:migrate:undo": "node src/db/cli.js undo",
+    "db:seed": "node src/db/cli.js seed",
+    "db:setup": "node src/db/cli.js migrate && node src/db/cli.js seed"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "joi": "^18.3.2",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "pg-hstore": "^2.3.4",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "sequelize": "^6.37.8",
+    "umzug": "^3.8.3",
+    "undici": "^8.13.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "pino-pretty": "^13.2.0",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.1"
+  }
+}

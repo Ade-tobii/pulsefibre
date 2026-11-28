@@ -1,0 +1,120 @@
+@import 'tailwindcss';
+
+/*
+ * Dark mode follows the OS unless the user picks a theme (data-theme on <html>).
+ * No `dark:` variants are needed: every colour below is a token that switches itself.
+ *
+ * Design tokens. Components use these roles (bg-surface, text-ink-2, bg-series-1 …), never raw hex,
+ * so light/dark swap in one place. Chart colours come from the validated reference palette.
+ */
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --surface-2: #f3f2ee;
+  --ink-1: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-muted: #6f6d68;
+  --hairline: #e1e0d9;
+  --baseline: #c3c2b7;
+  --ring: rgba(11, 11, 11, 0.1);
+
+  --brand: #1c5cab;
+  --brand-hover: #184f95;
+  --brand-soft: #cde2fb;
+  --on-brand: #ffffff;
+
+  --series-1: #2a78d6;
+  --series-1-track: #cde2fb;
+
+  --good: #0ca30c;
+  --good-ink: #006300;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --critical-ink: #b42525;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --surface-2: #242422;
+    --ink-1: #f0efec;
+    --ink-2: #c3c2b7;
+    --ink-muted: #9a9890;
+    --hairline: #2c2c2a;
+    --baseline: #383835;
+    --ring: rgba(255, 255, 255, 0.1);
+    --brand: #3987e5;
+    --brand-hover: #5598e7;
+    --brand-soft: #184f95;
+    --on-brand: #0b0b0b;
+    --series-1: #3987e5;
+    --series-1-track: #184f95;
+    --good-ink: #0ca30c;
+    --critical-ink: #e66767;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --surface-2: #242422;
+  --ink-1: #f0efec;
+  --ink-2: #c3c2b7;
+  --ink-muted: #9a9890;
+  --hairline: #2c2c2a;
+  --baseline: #383835;
+  --ring: rgba(255, 255, 255, 0.1);
+  --brand: #3987e5;
+  --brand-hover: #5598e7;
+  --brand-soft: #184f95;
+  --on-brand: #0b0b0b;
+  --series-1: #3987e5;
+  --series-1-track: #184f95;
+  --good-ink: #0ca30c;
+  --critical-ink: #e66767;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--hairline);
+  --color-baseline: var(--baseline);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-series-1: var(--series-1);
+  --color-series-1-track: var(--series-1-track);
+  --color-good: var(--good);
+  --color-good-ink: var(--good-ink);
+  --color-warning: var(--warning);
+  --color-serious: var(--serious);
+  --color-critical: var(--critical);
+  --color-critical-ink: var(--critical-ink);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--page);
+    color: var(--ink-1);
+  }
+  body {
+    @apply font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "version": "2026-11-24",
+  "title": "PulseFibre Terms of Use",
+  "intro": "These terms apply to everyone who connects to the PulseFibre Wi-Fi. By signing in, you agree to them.",
+  "sections": [
+    {
+      "heading": "1. The service",
+      "points": [
+        "PulseFibre is shared home internet for residents of this building and their guests.",
+        "Speeds are \"up to\" the speed of your plan and can be lower at busy times.",
+        "The service can stop during power cuts or problems with our internet provider. We work to restore it as quickly as possible, but we can't guarantee 24/7 availability."
+      ]
+    },
+    {
+      "heading": "2. Plans and payment",
+      "points": [
+        "All plans are prepaid. A plan starts as soon as we confirm your payment.",
+        "Time passes (Unlimited, Day Pass) run for their full length, including hours without power or internet. Time lost to outages is not refunded.",
+        "If power cuts are a concern, choose a data plan or Flexi bundle: you only use data when you're connected, and Flexi bundles last up to 90 days.",
+        "Unused data expires at the end of a plan's validity period.",
+        "Payments are not refundable, except where we cancel a plan by mistake."
+      ]
+    },
+    {
+      "heading": "3. Devices and sharing",
+      "points": [
+        "Time passes (Unlimited, Day Pass) are for your own devices only, up to your plan's device limit (Unlimited: 2, Day Pass: 1).",
+        "On time passes, sharing your connection through a phone or laptop hotspot, a second router or any other means is not allowed. Our system detects hotspot sharing automatically and may block it.",
+        "Data plans and Flexi bundles may be shared with up to 5 devices at once. Everything used by those devices counts against your data.",
+        "Reselling PulseFibre internet to anyone is not allowed on any plan."
+      ]
+    },
+    {
+      "heading": "4. Your account",
+      "points": [
+        "Keep your username and password private. You are responsible for all use of your account.",
+        "Tell us straight away if you think someone else is using your login, and we'll give you a new password."
+      ]
+    },
+    {
+      "heading": "5. Acceptable use",
+      "points": [
+        "Don't use PulseFibre for anything illegal, including fraud, harassment or sharing illegal content.",
+        "Don't try to get around the login page, speed or device limits, or access other people's devices or accounts.",
+        "Don't attack, overload or disrupt the network or other users."
+      ]
+    },
+    {
+      "heading": "6. If the rules are broken",
+      "points": [
+        "First time: a warning on WhatsApp.",
+        "Second time: your plan is suspended, with no refund.",
+        "Serious or repeated abuse, including reselling: your account is closed."
+      ]
+    },
+    {
+      "heading": "7. Privacy",
+      "points": [
+        "To run the service and billing we record your devices' Wi-Fi (MAC) addresses, connection times and the amount of data used.",
+        "We do not record which websites you visit or what you do online.",
+        "We don't share your information with anyone, except where the law requires it."
+      ]
+    },
+    {
+      "heading": "8. Changes",
+      "points": [
+        "We may update plans, prices or these terms. We'll tell you on WhatsApp before changes take effect, and you'll be asked to accept updated terms."
+      ]
+    }
+  ],
+  "contact": "Questions? Message the PulseFibre admin on WhatsApp."
+}
