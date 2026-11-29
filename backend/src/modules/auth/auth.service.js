@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { config } from '../../config/index.js';
@@ -9,16 +10,20 @@ const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
 
 const toPublic = ({ id, email, name, lastLoginAt }) => ({ id, email, name, lastLoginAt });
 
+export const adminPasswordVersion = (admin) =>
+  createHash('sha256').update(admin.passwordHash).digest('hex').slice(0, 12);
+
 export async function login({ email, password }) {
   const admin = await Admin.findOne({ where: { email: email.toLowerCase() } });
   const valid = await bcrypt.compare(password, admin?.passwordHash ?? DUMMY_HASH);
   if (!admin || !valid) throw new AppError('Email or password is incorrect', 'INVALID_CREDENTIALS', 401);
 
   await admin.update({ lastLoginAt: new Date() });
-  const token = jwt.sign({ sub: admin.id, email: admin.email, role: 'admin' }, config.jwtSecret, {
-    algorithm: 'HS256',
-    expiresIn: config.jwtExpiresIn,
-  });
+  const token = jwt.sign(
+    { sub: admin.id, email: admin.email, role: 'admin', pv: adminPasswordVersion(admin) },
+    config.jwtSecret,
+    { algorithm: 'HS256', expiresIn: config.jwtExpiresIn },
+  );
   return { token, admin: toPublic(admin) };
 }
 

@@ -44,42 +44,57 @@ export const jobs = [
 const LOCK_BASE = 734_100; // arbitrary namespace for this app's advisory locks
 
 /**
- * Transaction-scoped advisory lock: held by one pooled connection for the duration of the job and
- * released automatically on commit/rollback (a session lock could be unlocked on the wrong connection).
+ * Session-level advisory lock on a single checked-out connection so long router HTTP calls
+ * never hold an open Postgres transaction idle-in-transaction.
  */
 async function withAdvisoryLock(key, fn) {
-  return sequelize.transaction(async (transaction) => {
-    const [[{ locked }]] = await sequelize.query('SELECT pg_try_advisory_xact_lock(:key) AS locked', {
-      replacements: { key },
-      transaction,
-    });
-    if (!locked) return { skipped: 'locked' };
-    return fn();
-  });
+  const conn = await sequelize.connectionManager.getConnection({ type: 'write' });
+  try {
+    const { rows } = await conn.query('SELECT pg_try_advisory_lock($1) AS locked', [key]);
+    if (!rows[0]?.locked) return { skipped: 'locked' };
+    try {
+      return await fn();
+    } finally {
+      await conn.query('SELECT pg_advisory_unlock($1)', [key]).catch(() => {});
+    }
+  } finally {
+    await sequelize.connectionManager.releaseConnection(conn);
+  }
 }
 
 export function startScheduler() {
   const controller = getNetworkController();
-  const timers = [];
+  const timeouts = [];
+  const intervals = [];
+  const inFlight = new Set();
+
   jobs.forEach((job, i) => {
     if (job.when && !job.when(controller)) return;
     let running = false;
-    const tick = async () => {
+    const tick = () => {
       if (running) return;
       running = true;
       const started = Date.now();
-      try {
-        const result = await withAdvisoryLock(LOCK_BASE + i, job.run);
-        logger.debug({ job: job.name, ms: Date.now() - started, result }, 'job done');
-      } catch (err) {
-        logger.error({ err, job: job.name }, 'job failed');
-      } finally {
-        running = false;
-      }
+      const promise = (async () => {
+        try {
+          const result = await withAdvisoryLock(LOCK_BASE + i, job.run);
+          logger.debug({ job: job.name, ms: Date.now() - started, result }, 'job done');
+        } catch (err) {
+          logger.error({ err, job: job.name }, 'job failed');
+        } finally {
+          running = false;
+          inFlight.delete(promise);
+        }
+      })();
+      inFlight.add(promise);
     };
-    setTimeout(tick, 2_000 + i * 1_000); // run soon after boot, staggered
-    timers.push(setInterval(tick, job.everyMs));
+    timeouts.push(setTimeout(tick, 2_000 + i * 1_000)); // run soon after boot, staggered
+    intervals.push(setInterval(tick, job.everyMs));
   });
   logger.info({ mode: controller.mode }, 'scheduler started');
-  return () => timers.forEach(clearInterval);
+  return async () => {
+    timeouts.forEach(clearTimeout);
+    intervals.forEach(clearInterval);
+    await Promise.allSettled([...inFlight]);
+  };
 }

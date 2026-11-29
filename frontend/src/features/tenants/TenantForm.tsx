@@ -1,23 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Field'
 import type { Tenant } from '@/types/api'
 import type { TenantInput } from './api'
-
-// Mirrors backend Joi rules in tenants.routes.js
-export const tenantSchema = z.object({
-  fullName: z.string().trim().min(2, 'Enter their name').max(120),
-  flatLabel: z.string().trim().min(1, 'Which flat?').max(40),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?[0-9 ()-]{7,20}$/, 'Enter a valid phone number'),
-  email: z.union([z.literal(''), z.string().trim().email('Enter a valid email')]).optional(),
-  notes: z.string().max(2000).optional(),
-})
-type Values = z.infer<typeof tenantSchema>
+import { tenantSchema, type TenantFormValues } from './tenant-schema'
 
 export function TenantForm({
   initial,
@@ -33,7 +20,7 @@ export function TenantForm({
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<Values>({
+  } = useForm<TenantFormValues>({
     resolver: zodResolver(tenantSchema),
     defaultValues: {
       fullName: initial?.fullName ?? '',

@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
-import { buttonClass } from '@/components/ui/Button'
+import { Badge } from '@/components/ui/Badge'
+import { buttonClass } from '@/components/ui/button-styles'
 import { ErrorState, Spinner } from '@/components/ui/Card'
-import { describePlan } from '@/features/payments/RecordPaymentForm'
+import { describePlan } from '@/features/payments/plan-utils'
 import { groupPlans } from '@/features/payments/planCategories'
 import { api } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
@@ -59,20 +60,32 @@ export default function JoinPage() {
             </h2>
             <p className="mb-2 text-xs text-ink-muted">{g.blurb}</p>
             <div className="grid gap-2 sm:grid-cols-2">
-              {g.plans.map((p) => (
-                <div key={p.id} className="flex flex-col rounded-xl border border-hairline bg-surface p-4">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-semibold">{p.name}</span>
-                    <span className="text-lg font-semibold">{naira(p.priceNaira)}</span>
+              {g.plans.map((p) => {
+                const featured = p.kind === 'unlimited'
+                return (
+                  <div
+                    key={p.id}
+                    className={cn(
+                      'flex flex-col rounded-xl border bg-surface p-4',
+                      featured ? 'border-brand/50 ring-1 ring-brand/20' : 'border-hairline',
+                    )}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="flex items-center gap-2 font-semibold">
+                        {p.name}
+                        {featured ? <Badge tone="info">Best value</Badge> : null}
+                      </span>
+                      <span className="text-lg font-semibold">{naira(p.priceNaira)}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-ink-2">{describePlan(p)}</p>
+                    {links.get(p.id) ? (
+                      <a href={links.get(p.id)!} target="_blank" rel="noreferrer" className={cn(buttonClass({ size: 'sm' }), 'mt-3')}>
+                        I want this on WhatsApp
+                      </a>
+                    ) : null}
                   </div>
-                  <p className="mt-1 text-xs text-ink-2">{describePlan(p)}</p>
-                  {links.get(p.id) ? (
-                    <a href={links.get(p.id)!} target="_blank" rel="noreferrer" className={cn(buttonClass({ size: 'sm' }), 'mt-3')}>
-                      I want this on WhatsApp
-                    </a>
-                  ) : null}
-                </div>
-              ))}
+                )
+              })}
             </div>
           </section>
         ))}

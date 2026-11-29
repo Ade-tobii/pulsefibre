@@ -127,10 +127,18 @@ export async function dashboard(tenant) {
   const exhausted = subs.find((s) => s.status === 'exhausted' && s.endsAt > now);
   const ownerPhone = business.ownerWhatsapp;
   const firstName = tenant.fullName.split(' ')[0];
+  const hasBank = Boolean(business.bankName || business.accountNumber || business.accountName);
 
   return {
     business: {
       name: config.businessName,
+      bankDetails: hasBank
+        ? {
+            bankName: business.bankName || null,
+            accountNumber: business.accountNumber || null,
+            accountName: business.accountName || null,
+          }
+        : null,
       paymentInstructions: business.paymentInstructions || null,
       contactWhatsappLink: ownerPhone ? whatsappLink(ownerPhone, `Hi, it's ${firstName} (${tenant.flatLabel}). `) : null,
     },

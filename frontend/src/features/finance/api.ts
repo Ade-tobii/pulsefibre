@@ -8,10 +8,18 @@ export const useFinance = () =>
 export const useExpenses = () =>
   useQuery({ queryKey: ['finance', 'expenses'], queryFn: () => api<Expense[]>('/finance/expenses').then((r) => r.data) })
 
+export interface BusinessSettings {
+  bankName: string
+  accountNumber: string
+  accountName: string
+  paymentInstructions: string
+  ownerWhatsapp: string
+}
+
 export const useBusiness = () =>
   useQuery({
     queryKey: ['finance', 'business'],
-    queryFn: () => api<{ paymentInstructions: string; ownerWhatsapp: string }>('/finance/business').then((r) => r.data),
+    queryFn: () => api<BusinessSettings>('/finance/business').then((r) => r.data),
   })
 
 function useInvalidateFinance() {
@@ -30,8 +38,7 @@ export function useUpdateFinanceSettings() {
 export function useUpdateBusiness() {
   const onSuccess = useInvalidateFinance()
   return useMutation({
-    mutationFn: (input: { paymentInstructions?: string; ownerWhatsapp?: string }) =>
-      api('/finance/business', { method: 'PATCH', json: input }),
+    mutationFn: (input: Partial<BusinessSettings>) => api('/finance/business', { method: 'PATCH', json: input }),
     onSuccess,
   })
 }

@@ -1,3 +1,4 @@
+import { AlertTriangle, CheckCircle2, OctagonAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import type { SubscriptionStatus, TenantStatus } from '@/types/api'
@@ -12,19 +13,15 @@ const toneClass: Record<Tone, string> = {
   info: 'bg-brand-soft text-ink-1',
 }
 
-const toneIcon: Record<Tone, string> = { neutral: '', good: '●', warning: '▲', critical: '■', info: '' }
-
-/** Status is never colour alone: every tone carries a shape and a word. */
+/** Status is never colour alone: every tone carries an icon/shape and a word. */
 export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
     <span
       className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', toneClass[tone], className)}
     >
-      {toneIcon[tone] ? (
-        <span aria-hidden className="text-[0.6rem] leading-none">
-          {toneIcon[tone]}
-        </span>
-      ) : null}
+      {tone === 'good' ? <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden /> : null}
+      {tone === 'warning' ? <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden /> : null}
+      {tone === 'critical' ? <OctagonAlert className="h-3 w-3 shrink-0" aria-hidden /> : null}
       {children}
     </span>
   )

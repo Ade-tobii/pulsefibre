@@ -1,15 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
-import { Button, buttonClass } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
+import { buttonClass } from '@/components/ui/button-styles'
 import { Input, Select, Textarea } from '@/components/ui/Field'
 import { ApiError } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
-import type { Plan, Subscription } from '@/types/api'
-import { bytes, dateTime, naira, PAYMENT_METHOD_LABELS } from '@/utils/format'
+import type { Subscription } from '@/types/api'
+import { dateTime, naira, PAYMENT_METHOD_LABELS } from '@/utils/format'
 import { usePlans, useRecordPayment, type RecordPaymentResult } from './api'
 import { groupPlans } from './planCategories'
+import { describePlan } from './plan-utils'
 
 const schema = z.object({
   planId: z.string().min(1, 'Choose a plan'),
@@ -20,17 +22,6 @@ const schema = z.object({
   startMode: z.enum(['now', 'after_current']),
 })
 type Values = z.infer<typeof schema>
-
-export function describePlan(p: Plan) {
-  const parts = [p.dataCapMb ? bytes(p.dataCapMb * 1024 * 1024) : p.kind === 'topup' ? null : 'No data limit']
-  if (p.durationHours) {
-    const days = Math.round(p.durationHours / 24)
-    parts.push(p.durationHours === 24 ? '24 hours' : p.category === 'bundle' ? `valid ${days} days` : `${days} days`)
-  }
-  if (p.downMbps) parts.push(`${p.downMbps} Mbps`)
-  if (p.maxDevices) parts.push(`${p.maxDevices} device${p.maxDevices > 1 ? 's' : ''}`)
-  return parts.filter(Boolean).join(' · ')
-}
 
 export function RecordPaymentForm({
   tenantId,
@@ -49,8 +40,8 @@ export function RecordPaymentForm({
 
   const {
     register,
+    control,
     handleSubmit,
-    watch,
     setValue,
     setError,
     formState: { errors, isSubmitting },
@@ -59,8 +50,9 @@ export function RecordPaymentForm({
     defaultValues: { planId: '', amountNaira: '', method: 'bank_transfer', startMode: 'after_current' },
   })
 
-  const planId = watch('planId')
-  const startMode = watch('startMode')
+  const planId = useWatch({ control, name: 'planId' })
+  const startMode = useWatch({ control, name: 'startMode' })
+  const amountNaira = useWatch({ control, name: 'amountNaira' })
   const plan = useMemo(() => plans.find((p) => p.id === planId), [plans, planId])
   const activePlans = plans.filter((p) => p.isActive)
 
@@ -195,7 +187,7 @@ export function RecordPaymentForm({
           label="Amount received (₦)"
           inputMode="numeric"
           error={errors.amountNaira?.message}
-          hint={plan && Number(watch('amountNaira')) !== plan.priceNaira ? `Plan price is ${naira(plan.priceNaira)}` : undefined}
+          hint={plan && Number(amountNaira) !== plan.priceNaira ? `Plan price is ${naira(plan.priceNaira)}` : undefined}
           {...register('amountNaira')}
         />
         <Select label="Paid by" {...register('method')}>
@@ -221,7 +213,7 @@ export function RecordPaymentForm({
         </p>
       ) : null}
       <Button type="submit" className="w-full sm:w-auto" loading={isSubmitting}>
-        Record payment{plan ? ` · ${naira(Number(watch('amountNaira')) || 0)}` : ''}
+        Record payment{plan ? ` · ${naira(Number(amountNaira) || 0)}` : ''}
       </Button>
     </form>
   )

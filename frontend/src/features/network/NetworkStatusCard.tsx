@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { OctagonAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { api } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
 import type { NetworkStatus } from '@/types/api'
 
-const MODE_LABEL = { manual: 'Manual (MTN router)', mikrotik: 'MikroTik', simulated: 'Simulated router' } as const
+const MODE_LABEL = { manual: 'Manual (ISP router)', mikrotik: 'MikroTik', simulated: 'Simulated router' } as const
 
 export function NetworkStatusCard({ status }: { status: NetworkStatus }) {
   const ok = status.health?.ok ?? false
@@ -18,8 +19,9 @@ export function NetworkStatusCard({ status }: { status: NetworkStatus }) {
       />
       <p className="text-sm text-ink-2">{status.health?.message}</p>
       {status.tenantsWithSyncErrors > 0 ? (
-        <p className="mt-2 text-sm text-critical-ink">
-          ■ {status.tenantsWithSyncErrors} tenant(s) could not be updated on the router. Retrying every 5 minutes.
+        <p className="mt-2 flex items-center gap-1.5 text-sm text-critical-ink">
+          <OctagonAlert className="h-4 w-4 shrink-0" aria-hidden />
+          {status.tenantsWithSyncErrors} tenant(s) could not be updated on the router. Retrying every 5 minutes.
         </p>
       ) : null}
       {status.capabilities.liveSessions ? <SharingControl mode={status.sharingMode} /> : null}

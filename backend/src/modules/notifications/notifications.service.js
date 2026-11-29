@@ -42,8 +42,13 @@ async function upgradeHint() {
 }
 
 async function payHint() {
-  const { paymentInstructions } = await getSetting('business');
-  return paymentInstructions ? `\n\nTo renew: ${paymentInstructions}` : '';
+  const { bankName, accountNumber, accountName, paymentInstructions } = await getSetting('business');
+  const bankLine =
+    bankName || accountNumber || accountName
+      ? `Transfer to ${[bankName, accountNumber].filter(Boolean).join(' ')}${accountName ? ` (${accountName})` : ''}.`
+      : '';
+  const hint = [bankLine, paymentInstructions].filter(Boolean).join(' ');
+  return hint ? `\n\nTo renew: ${hint}` : '';
 }
 
 export const messages = {
@@ -62,13 +67,13 @@ export const messages = {
         ` Thank you!`,
     };
   },
-  async expiringSoon({ tenant, subscription }) {
+  async expiringSoon({ tenant, subscription, payHintText }) {
     return {
       message: `${tenant.fullName}'s ${subscription.planName} expires ${when(subscription.endsAt)}.`,
       tenantMessage:
         `Hi ${tenant.fullName.split(' ')[0]}, your ${config.businessName} ${subscription.planName} plan ` +
         `expires on ${when(subscription.endsAt)}. Renew for ${formatNaira(subscription.priceNaira)} to stay connected.` +
-        (await payHint()),
+        (payHintText ?? (await payHint())),
     };
   },
   async expired({ tenant, subscription }) {
@@ -80,15 +85,15 @@ export const messages = {
         (await payHint()),
     };
   },
-  async dataLow({ tenant, subscription, percent }) {
+  async dataLow({ tenant, subscription, percent, upgradeHintText, payHintText }) {
     const left = Math.max(0, subscription.dataCapBytes - subscription.bytesUsed);
     return {
       message: `${tenant.fullName} has used ${percent}% of their ${subscription.planName} data (${formatBytes(left)} left).`,
       tenantMessage:
         `Hi ${tenant.fullName.split(' ')[0]}, you've used ${percent}% of your ${config.businessName} data. ` +
         `${formatBytes(left)} left.` +
-        (await upgradeHint()) +
-        (await payHint()),
+        (upgradeHintText ?? (await upgradeHint())) +
+        (payHintText ?? (await payHint())),
     };
   },
   async sharingDetected({ tenant, blocked }) {
@@ -132,22 +137,36 @@ export async function runReminders(now = new Date()) {
     where: { status: 'active', endsAt: { [Op.gt]: now, [Op.lte]: soon } },
     include: [{ model: Tenant, as: 'tenant' }],
   });
-  for (const sub of expiring) {
-    // Skip if they've already renewed (a scheduled subscription is waiting).
-    const renewed = await Subscription.count({ where: { tenantId: sub.tenantId, status: 'scheduled' } });
-    if (renewed) continue;
-    await notify({
-      tenant: sub.tenant,
-      type: 'expiring_soon',
-      dedupeKey: `expiring:${sub.id}`,
-      ...(await messages.expiringSoon({ tenant: sub.tenant, subscription: sub })),
-    });
-  }
-
   const metered = await Subscription.findAll({
     where: { status: 'active', dataCapBytes: { [Op.gt]: 0 } },
     include: [{ model: Tenant, as: 'tenant' }],
   });
+
+  const payHintText = expiring.length || metered.length ? await payHint() : '';
+  const upgradeHintText = metered.length ? await upgradeHint() : '';
+
+  // Batch-check queued renewals in one query instead of once per expiring tenant.
+  const renewedIds = expiring.length
+    ? new Set(
+        (
+          await Subscription.findAll({
+            where: { tenantId: expiring.map((s) => s.tenantId), status: 'scheduled' },
+            attributes: ['tenantId'],
+          })
+        ).map((s) => s.tenantId),
+      )
+    : new Set();
+
+  for (const sub of expiring) {
+    if (renewedIds.has(sub.tenantId)) continue;
+    await notify({
+      tenant: sub.tenant,
+      type: 'expiring_soon',
+      dedupeKey: `expiring:${sub.id}`,
+      ...(await messages.expiringSoon({ tenant: sub.tenant, subscription: sub, payHintText })),
+    });
+  }
+
   for (const sub of metered) {
     const percent = Math.floor((sub.bytesUsed / sub.dataCapBytes) * 100);
     if (percent < dataLowPercent || percent >= 100) continue;
@@ -156,7 +175,7 @@ export async function runReminders(now = new Date()) {
       type: 'data_low',
       // Re-arms after a top-up because the cap (part of the key) changes.
       dedupeKey: `data-low:${sub.id}:${sub.dataCapBytes}`,
-      ...(await messages.dataLow({ tenant: sub.tenant, subscription: sub, percent })),
+      ...(await messages.dataLow({ tenant: sub.tenant, subscription: sub, percent, upgradeHintText, payHintText })),
     });
   }
 

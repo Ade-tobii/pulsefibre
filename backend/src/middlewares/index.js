@@ -4,6 +4,8 @@ import rateLimitLib from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
 import { UniqueConstraintError, ValidationError as SequelizeValidationError, ForeignKeyConstraintError } from 'sequelize';
 import { config } from '../config/index.js';
+import { Admin } from '../db/models.js';
+import { adminPasswordVersion } from '../modules/auth/auth.service.js';
 import { AppError } from '../utils/AppError.js';
 import { logger } from '../utils/logger.js';
 
@@ -39,7 +41,7 @@ export const loginRateLimit = rateLimitLib({
     next(new AppError('Too many login attempts. Try again in 15 minutes.', 'RATE_LIMITED', 429)),
 });
 
-export function auth(req, _res, next) {
+export async function auth(req, _res, next) {
   const header = req.get('authorization') ?? '';
   const [scheme, token] = header.split(' ');
   if (scheme !== 'Bearer' || !token) return next(new AppError('Authentication required', 'UNAUTHENTICATED', 401));
@@ -47,7 +49,11 @@ export function auth(req, _res, next) {
     const payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
     // Tenant portal tokens are signed with the same key; they must never open admin routes.
     if (payload.role !== 'admin') throw new Error('not an admin token');
-    req.user = { id: payload.sub, email: payload.email };
+    const admin = await Admin.findByPk(payload.sub, { attributes: ['id', 'email', 'passwordHash'] });
+    if (!admin || (payload.pv && payload.pv !== adminPasswordVersion(admin))) {
+      throw new Error('admin session invalidated');
+    }
+    req.user = { id: admin.id, email: admin.email };
     return next();
   } catch {
     return next(new AppError('Session expired, please log in again', 'UNAUTHENTICATED', 401));

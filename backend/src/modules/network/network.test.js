@@ -3,9 +3,10 @@ import { makeTenant, plan } from '../../../tests/helpers.js';
 import { CounterSnapshot, Device, NetworkSession, Notification, RouterTask, Subscription, Tenant, sequelize } from '../../db/models.js';
 import { setNetworkController } from '../../network/index.js';
 import { createManualController } from '../../network/manual.controller.js';
+import { AppError } from '../../utils/AppError.js';
 import { GB } from '../../utils/format.js';
 import { applyPurchase } from '../subscriptions/subscriptions.service.js';
-import { checkSharing, pollUsage, setSharingMode, syncSessions, syncTenantAccess } from './network.service.js';
+import { checkSharing, pollUsage, setSharingMode, syncSessions, syncTenantAccess, syncTenants } from './network.service.js';
 
 const caps = { metering: true, liveSessions: true, autoEnforce: true };
 const buy = async (tenant, code, capabilities = caps) =>
@@ -153,5 +154,29 @@ describe('hotspot sharing', () => {
 
     await setSharingMode('block');
     expect(ctrl.state.policy).toBe('block');
+  });
+});
+
+describe('sync batch circuit breaker', () => {
+  test('syncTenants stops early when the router is unreachable', async () => {
+    const ctrl = scriptedController();
+    let calls = 0;
+    ctrl.grantAccess = async () => {
+      calls += 1;
+      throw new AppError('MikroTik unreachable: ETIMEDOUT', 'NETWORK_UNREACHABLE', 502);
+    };
+    setNetworkController(ctrl);
+
+    const t1 = await makeTenant();
+    const t2 = await makeTenant();
+    const t3 = await makeTenant();
+    await buy(t1, 'unlimited');
+    await buy(t2, 'unlimited');
+    await buy(t3, 'unlimited');
+
+    const results = await syncTenants([t1.id, t2.id, t3.id]);
+    expect(calls).toBe(1);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ ok: false, code: 'NETWORK_UNREACHABLE' });
   });
 });

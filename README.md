@@ -1,22 +1,23 @@
 # PulseFibre
 
-Admin platform for sharing one MTN 5G line with the tenants in a building. It covers tenants, plans, payments recorded by hand, automatic expiry, data caps, connection history, WhatsApp reminders and break-even tracking.
+Admin and tenant self-service platform for sharing one 5G / ODU internet line with the flats in a building. It covers tenants, plans, manual payments, automatic expiry, data caps, connection history, hotspot-sharing detection, WhatsApp reminders, and break-even tracking.
 
-```
+```text
 backend/    Node + Express + PostgreSQL API, background jobs, network controllers
-frontend/   React + Vite + Tailwind admin dashboard (works on phone and desktop)
+frontend/   React + Vite + Tailwind admin dashboard & tenant portal (/my, /join, /terms)
+hotspot/    Self-contained RouterOS captive portal HTML + build-terms.mjs + preview.mjs
 docs/       DEPLOYMENT.md (put it online) · MIKROTIK.md (connect the router)
 ```
 
 ## How it works
 
-1. A tenant pays you by transfer or cash.
+1. A tenant pays you by bank transfer or cash.
 2. You open their page and choose **Record payment**. The plan starts immediately, or queues after their current plan if they're renewing early.
 3. PulseFibre updates the network through a **network controller**:
-   - `manual`: you only have the MTN router. You get an **Allow / Block checklist** with step-by-step instructions.
-   - `mikrotik`: the app controls a MikroTik hotspot, enforcing speeds, device limits and data caps, and recording live sessions and usage.
+   - `manual`: you only have your ISP router (e.g. Airtel/MTN ODU). You get an **Allow / Block checklist** with step-by-step instructions.
+   - `mikrotik`: the app controls a MikroTik hotspot, enforcing speeds, device limits, data caps, and TTL hotspot-sharing rules, and recording live sessions and usage.
    - `simulated`: a fake router that generates traffic, so you can try the full platform before buying hardware.
-4. Background jobs expire plans on time and start queued renewals. They also poll usage and create WhatsApp reminders for plans that expire soon or run low on data.
+4. Background jobs expire plans on time and start queued renewals. They also poll usage, detect hotspot sharing on time passes, and create WhatsApp reminders for plans that expire soon or run low on data.
 
 The database is the source of truth. A reconcile job pushes the correct state to the router every 5 minutes, so a router outage never loses a payment or leaves someone connected who shouldn't be.
 
@@ -24,18 +25,18 @@ The database is the source of truth. A reconcile job pushes the correct state to
 
 | Category | Plan | Price | What they get | Needs MikroTik |
 |---|---|---|---|---|
-| Time passes | Day Pass | ₦500 | 24h unlimited, 5 Mbps, 1 device | |
-| | Unlimited | ₦10,000 | No cap / 30 days, 10 Mbps, 3 devices | |
-| Monthly data | Lite | ₦3,500 | 10GB / 30 days, 5 Mbps, 2 devices | ✓ |
-| | Plus | ₦6,000 | 25GB / 30 days, 10 Mbps, 2 devices | ✓ |
-| Flexi bundles | Flexi 5GB | ₦2,000 | 5GB, valid 60 days | ✓ |
-| | Flexi 10GB | ₦3,500 | 10GB, valid 60 days | ✓ |
-| | Flexi 20GB | ₦6,000 | 20GB, valid 90 days, 3 devices | ✓ |
-| Top-ups | Top-up 5GB | ₦1,500 | +5GB on any data plan or bundle, same expiry | ✓ |
+| Time passes | Day Pass | ₦500 | 24h unlimited, 5 Mbps, 1 device (no hotspot sharing) | |
+| | Unlimited | ₦10,000 | No cap / 30 days, 10 Mbps, 2 devices (no hotspot sharing) | |
+| Monthly data | Lite | ₦3,500 | 10GB / 30 days, 5 Mbps, 5 devices (sharing allowed) | ✓ |
+| | Plus | ₦6,000 | 25GB / 30 days, 10 Mbps, 5 devices (sharing allowed) | ✓ |
+| Flexi bundles | Flexi 5GB | ₦2,000 | 5GB / 60 days, 10 Mbps, 5 devices (sharing allowed) | ✓ |
+| | Flexi 10GB | ₦3,500 | 10GB / 60 days, 10 Mbps, 5 devices (sharing allowed) | ✓ |
+| | Flexi 20GB | ₦6,000 | 20GB / 90 days, 10 Mbps, 5 devices (sharing allowed) | ✓ |
+| Top-ups | Top-up 5GB | ₦1,500 | +5GB on any active data plan or bundle, same expiry | ✓ |
 
 Flexi bundles sell data rather than time, so hours without power never waste what a tenant paid for.
 
-Data plans are blocked in manual mode, because the MTN router can't measure data per person.
+Data plans are locked in manual mode, because the ISP router can't measure data per person.
 
 ## Run it locally
 

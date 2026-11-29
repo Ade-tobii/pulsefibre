@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { billingCycleWindow } from '../../utils/time.js';
 import { computeBreakEven } from './finance.service.js';
 
 const base = { monthlyCost: 32000, setupTotal: 45000, otherExpenses: 0 };
@@ -35,5 +36,51 @@ describe('computeBreakEven', () => {
     });
     expect(r.revenueTotal).toBe(32000);
     expect(r.net).toBe(0);
+  });
+});
+
+describe('billingCycleWindow', () => {
+  test('computes calendar month window for resetDay=1', () => {
+    const w = billingCycleWindow(new Date('2026-11-15T12:00:00Z'), 1, 'Africa/Lagos');
+    expect(w).toEqual({
+      startDate: '2026-11-01',
+      endDate: '2026-12-01',
+      daysElapsed: 15,
+      daysTotal: 30,
+      daysRemaining: 15,
+    });
+  });
+
+  test('uses previous month start when before resetDay', () => {
+    const w = billingCycleWindow(new Date('2026-11-10T12:00:00Z'), 20, 'Africa/Lagos');
+    expect(w).toEqual({
+      startDate: '2026-10-20',
+      endDate: '2026-11-20',
+      daysElapsed: 22,
+      daysTotal: 31,
+      daysRemaining: 9,
+    });
+  });
+
+  test('rolls forward across year boundary in December', () => {
+    const w = billingCycleWindow(new Date('2026-12-25T12:00:00Z'), 20, 'Africa/Lagos');
+    expect(w).toEqual({
+      startDate: '2026-12-20',
+      endDate: '2027-01-20',
+      daysElapsed: 6,
+      daysTotal: 31,
+      daysRemaining: 25,
+    });
+  });
+
+  test('rolls backward across year boundary in January', () => {
+    const w = billingCycleWindow(new Date('2026-01-05T12:00:00Z'), 15, 'Africa/Lagos');
+    expect(w).toEqual({
+      startDate: '2025-12-15',
+      endDate: '2026-01-15',
+      daysElapsed: 22,
+      daysTotal: 31,
+      daysRemaining: 9,
+    });
   });
 });

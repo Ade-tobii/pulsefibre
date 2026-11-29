@@ -130,10 +130,16 @@ export const DEFAULT_PLANS = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  finance: { lineMonthlyCostNaira: 30000, otherMonthlyCostNaira: 2000, launchDate: null },
+  finance: {
+    lineMonthlyCostNaira: 25000,
+    otherMonthlyCostNaira: 2000,
+    launchDate: null,
+    lineMonthlyCapGb: 1000,
+    lineResetDay: 1,
+  },
   reminders: { expiringSoonHours: 24, dataLowPercent: 80 },
   // Appended to renewal reminders, e.g. "Transfer to GTBank 0123456789 (Your Name) and send the receipt on WhatsApp."
-  business: { paymentInstructions: '', ownerWhatsapp: '' },
+  business: { bankName: '', accountNumber: '', accountName: '', paymentInstructions: '', ownerWhatsapp: '' },
   // Hotspot sharing on time passes (Unlimited / Day Pass): 'watch' = flag it, 'block' = drop shared traffic.
   network: { sharingMode: 'watch' },
 };

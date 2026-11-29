@@ -29,8 +29,19 @@ export interface PortalSubscription {
   maxDevices: number | null
 }
 
+export interface PortalBankDetails {
+  bankName: string | null
+  accountNumber: string | null
+  accountName: string | null
+}
+
 export interface PortalDashboard {
-  business: { name: string; paymentInstructions: string | null; contactWhatsappLink: string | null }
+  business: {
+    name: string
+    bankDetails: PortalBankDetails | null
+    paymentInstructions: string | null
+    contactWhatsappLink: string | null
+  }
   tenant: { fullName: string; flatLabel: string; username: string; status: 'active' | 'suspended' | 'archived' }
   capabilities: { metering: boolean; liveSessions: boolean; autoEnforce: boolean }
   terms: { version: string; acceptedAt: string | null; mustAccept: boolean }
@@ -57,4 +68,5 @@ export const usePortal = () =>
     queryFn: () => portalApi.me().then((r) => r.data),
     enabled: Boolean(tenantTokenStore.get()),
     refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   })

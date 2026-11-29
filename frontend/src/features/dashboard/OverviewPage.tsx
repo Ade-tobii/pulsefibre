@@ -1,25 +1,33 @@
+import { AlertTriangle } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart } from '@/components/charts/BarChart'
 import { StatTile } from '@/components/charts/StatTile'
 import { Badge } from '@/components/ui/Badge'
-import { buttonClass } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
+import { buttonClass } from '@/components/ui/button-styles'
 import { Card, CardHeader, EmptyState, ErrorState, PageHeader, Spinner } from '@/components/ui/Card'
+import { useToast } from '@/components/ui/toast-context'
 import { BreakEvenCard } from '@/features/finance/BreakEvenCard'
 import { useDismissNotification, useLiveSessions, useOverview, useRefreshNetwork } from '@/features/network/api'
 import { NetworkStatusCard } from '@/features/network/NetworkStatusCard'
 import { bytes, dateTime, duration, monthLabel, naira, nairaCompact, relative } from '@/utils/format'
+import { BuildingUsageCard } from './BuildingUsageCard'
 
 export default function OverviewPage() {
-  const { data, isPending, error, refetch } = useOverview()
+  const { data, dataUpdatedAt, isPending, error, refetch } = useOverview()
   const live = useLiveSessions(Boolean(data?.network.capabilities.liveSessions))
   const dismiss = useDismissNotification()
   const refresh = useRefreshNetwork()
+  const { toast } = useToast()
+  const [mountTime] = useState(() => Date.now())
 
   if (isPending) return <Spinner />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
   const { thisMonth, breakEven, history } = data.finance
   const metered = data.network.capabilities.metering
+  const updatedLabel = dataUpdatedAt > 0 ? relative(new Date(dataUpdatedAt).toISOString(), Math.max(dataUpdatedAt, mountTime)) : null
 
   return (
     <>
@@ -28,9 +36,22 @@ export default function OverviewPage() {
         subtitle={`${monthLabel(thisMonth.month)} · ${data.tenants.withActivePlan} of ${data.tenants.active} tenants on an active plan`}
         action={
           data.network.capabilities.liveSessions ? (
-            <button type="button" onClick={() => refresh.mutate()} className={buttonClass({ variant: 'secondary', size: 'sm' })} disabled={refresh.isPending}>
-              {refresh.isPending ? 'Refreshing…' : 'Refresh from router'}
-            </button>
+            <div className="flex items-center gap-2.5">
+              {updatedLabel ? <span className="text-xs text-ink-muted">Updated {updatedLabel}</span> : null}
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={refresh.isPending}
+                onClick={() =>
+                  refresh.mutate(undefined, {
+                    onSuccess: () => toast('Router data refreshed'),
+                    onError: (e) => toast(e instanceof Error ? e.message : 'Refresh failed', 'error'),
+                  })
+                }
+              >
+                {refresh.isPending ? 'Refreshing…' : 'Refresh from router'}
+              </Button>
+            </div>
           ) : null
         }
       />
@@ -40,8 +61,9 @@ export default function OverviewPage() {
           to="/tasks"
           className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-warning bg-warning/15 px-4 py-3 text-sm font-medium"
         >
-          <span>
-            ▲ {data.pendingTasks} router change{data.pendingTasks > 1 ? 's' : ''} waiting for you on the MTN router
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+            {data.pendingTasks} router change{data.pendingTasks > 1 ? 's' : ''} waiting for you on your ISP router
           </span>
           <span aria-hidden>→</span>
         </Link>
@@ -57,7 +79,7 @@ export default function OverviewPage() {
         <StatTile
           label="Profit this month"
           value={nairaCompact(thisMonth.profit)}
-          detail={thisMonth.profit >= 0 ? '▲ Line cost covered' : `${naira(-thisMonth.profit)} to cover the line`}
+          detail={thisMonth.profit >= 0 ? 'Line cost covered' : `${naira(-thisMonth.profit)} to cover the line`}
           tone={thisMonth.profit >= 0 ? 'good' : 'critical'}
         />
         <StatTile
@@ -150,6 +172,7 @@ export default function OverviewPage() {
 
         <div className="space-y-6">
           <BreakEvenCard breakEven={breakEven} />
+          <BuildingUsageCard usage={data.buildingUsage} metered={metered} />
           <NetworkStatusCard status={data.network} />
 
           <Card>
@@ -168,9 +191,13 @@ export default function OverviewPage() {
                           WhatsApp
                         </a>
                       ) : null}
-                      <button type="button" onClick={() => dismiss.mutate(n.id)} className={buttonClass({ variant: 'ghost', size: 'sm' })}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => dismiss.mutate(n.id, { onSuccess: () => toast('Reminder dismissed', 'info') })}
+                      >
                         Dismiss
-                      </button>
+                      </Button>
                     </div>
                   </li>
                 ))}

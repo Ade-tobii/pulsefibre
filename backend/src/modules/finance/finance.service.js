@@ -98,6 +98,12 @@ export const updateSettings = (patch, { actorId }) =>
     return v;
   });
 
+export const updateBusiness = (patch, { actorId }) =>
+  updateSetting('business', patch).then(async (v) => {
+    await audit({ actorId, action: 'finance.business', entityType: 'setting', entityId: 'business', data: patch });
+    return v;
+  });
+
 export const listExpenses = () => Expense.findAll({ order: [['incurredAt', 'DESC']] });
 
 export async function createExpense(input, { actorId }) {

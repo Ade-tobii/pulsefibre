@@ -20,7 +20,7 @@ export default function TasksPage() {
         title="Router tasks"
         subtitle={
           network?.mode === 'manual'
-            ? 'In manual mode you apply access changes on the MTN router yourself. Tick each one off when done.'
+            ? 'In manual mode you apply access changes on your ISP router yourself. Tick each one off when done.'
             : 'With the MikroTik connected, access changes happen automatically. Old manual tasks are kept here for reference.'
         }
       />

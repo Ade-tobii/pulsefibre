@@ -14,15 +14,19 @@ export class ApiError extends Error {
 
 const BASE = import.meta.env.VITE_API_URL ?? '/api/v1'
 function makeTokenStore(key: string) {
+  let cached: string | null | undefined
   return {
     get: () => {
+      if (cached !== undefined) return cached
       try {
-        return localStorage.getItem(key)
+        cached = localStorage.getItem(key)
       } catch {
-        return null
+        cached = null
       }
+      return cached
     },
     set: (t: string) => {
+      cached = t
       try {
         localStorage.setItem(key, t)
       } catch {
@@ -30,6 +34,7 @@ function makeTokenStore(key: string) {
       }
     },
     clear: () => {
+      cached = null
       try {
         localStorage.removeItem(key)
       } catch {

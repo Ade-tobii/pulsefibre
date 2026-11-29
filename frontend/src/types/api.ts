@@ -187,11 +187,31 @@ export interface BreakEven {
 }
 
 export interface FinanceSummary {
-  settings: { lineMonthlyCostNaira: number; otherMonthlyCostNaira: number; launchDate: string | null }
+  settings: {
+    lineMonthlyCostNaira: number
+    otherMonthlyCostNaira: number
+    launchDate: string | null
+    lineMonthlyCapGb: number | null
+    lineResetDay: number
+  }
   monthlyCost: number
   thisMonth: { month: string; revenue: number; cost: number; profit: number; coveragePercent: number | null }
   history: { month: string; revenue: number; cost: number }[]
   breakEven: BreakEven
+}
+
+export interface BuildingUsage {
+  usedBytes: number
+  capGb: number | null
+  capBytes: number | null
+  percent: number | null
+  projectedBytes: number
+  resetDay: number
+  cycleStart: string
+  cycleEnd: string
+  daysElapsed: number
+  daysTotal: number
+  daysRemaining: number
 }
 
 export interface Expense {
@@ -207,6 +227,7 @@ export interface Overview {
   tenants: { active: number; withActivePlan: number }
   online: { tenants: number; devices: number } | null
   usageTodayBytes: number
+  buildingUsage: BuildingUsage
   planMix: { plan: string; count: number }[]
   expiringSoon: { subscriptionId: string; tenant: TenantRef; planName: string; endsAt: string; renewed: boolean }[]
   pendingTasks: number

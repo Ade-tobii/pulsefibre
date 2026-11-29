@@ -81,7 +81,8 @@ describe('GET /dashboard/overview', () => {
     const res = await http.get('/dashboard/overview');
     expect(res.status).toBe(200);
     expect(res.body.data.tenants).toEqual({ active: 1, withActivePlan: 1 });
-    expect(res.body.data.finance.thisMonth).toMatchObject({ revenue: 10000, cost: 32000, profit: -22000 });
+    expect(res.body.data.finance.thisMonth).toMatchObject({ revenue: 10000, cost: 27000, profit: -17000 });
+    expect(res.body.data.buildingUsage).toMatchObject({ capGb: 1000, resetDay: 1, usedBytes: 0 });
     expect(res.body.data.network.mode).toBe('simulated');
   });
 });

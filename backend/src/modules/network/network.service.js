@@ -94,14 +94,21 @@ export async function syncTenantAccess(tenantId) {
   } catch (err) {
     logger.warn({ err, tenantId }, 'network sync failed; will retry');
     await tenant.update({ networkSyncError: err.message.slice(0, 500) });
-    return { ok: false, state: desired, error: err.message };
+    return { ok: false, state: desired, error: err.message, code: err.code };
   }
 }
 
-/** Sync many tenants without letting one failure stop the rest. */
+/** Sync many tenants without letting one failure stop the rest, unless the router is unreachable. */
 export async function syncTenants(ids) {
   const results = [];
-  for (const id of ids) results.push(await syncTenantAccess(id));
+  for (const id of ids) {
+    const res = await syncTenantAccess(id);
+    results.push(res);
+    if (res.code === 'NETWORK_UNREACHABLE') {
+      logger.warn({ remaining: ids.length - results.length }, 'router unreachable; aborting remaining sync batch');
+      break;
+    }
+  }
   return results;
 }
 

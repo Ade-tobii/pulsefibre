@@ -12,6 +12,7 @@ const schema = Joi.object({
 
   DATABASE_URL: Joi.string().uri({ scheme: ['postgres', 'postgresql'] }).required(),
   DATABASE_SSL: bool.default(false),
+  DATABASE_SSL_REJECT_UNAUTHORIZED: bool.default(true),
 
   JWT_SECRET: Joi.string().min(32).required(),
   JWT_EXPIRES_IN: Joi.string().default('12h'),
@@ -56,6 +57,7 @@ export const config = Object.freeze({
   logLevel: env.NODE_ENV === 'test' ? 'silent' : env.LOG_LEVEL,
   databaseUrl: env.DATABASE_URL,
   databaseSsl: env.DATABASE_SSL,
+  databaseSslRejectUnauthorized: env.DATABASE_SSL_REJECT_UNAUTHORIZED,
   jwtSecret: env.JWT_SECRET,
   jwtExpiresIn: env.JWT_EXPIRES_IN,
   encryptionKey: Buffer.from(env.ENCRYPTION_KEY, 'hex'),

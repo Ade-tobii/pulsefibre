@@ -12,5 +12,5 @@ export const sequelize = new Sequelize(config.databaseUrl, {
   logging: config.env === 'development' && config.logLevel === 'debug' ? (sql) => logger.debug(sql) : false,
   define: { underscored: true },
   pool: { max: 10, min: 0, idle: 10_000 },
-  dialectOptions: config.databaseSsl ? { ssl: { require: true, rejectUnauthorized: false } } : {},
+  dialectOptions: config.databaseSsl ? { ssl: { require: true, rejectUnauthorized: config.databaseSslRejectUnauthorized } } : {},
 });

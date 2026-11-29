@@ -79,6 +79,27 @@ describe('tenant portal', () => {
     expect(detail.body.data.termsAcceptedAt).toBeTruthy();
   });
 
+  test('structured bank details appear in tenant portal and stay hidden on public plans', async () => {
+    await admin
+      .patch('/finance/business')
+      .send({ bankName: 'OPay', accountNumber: '8031234567', accountName: 'PulseFibre Admin' })
+      .expect(200);
+
+    const { token } = (await portalLogin('flat-2-ada', password)).body.data;
+    const me = await request(app).get('/api/v1/portal/me').set('Authorization', `Bearer ${token}`).expect(200);
+    expect(me.body.data.business.bankDetails).toEqual({
+      bankName: 'OPay',
+      accountNumber: '8031234567',
+      accountName: 'PulseFibre Admin',
+    });
+
+    const pub = await request(app).get('/api/v1/portal/plans').expect(200);
+    const serialized = JSON.stringify(pub.body);
+    expect(serialized).not.toContain('8031234567');
+    expect(serialized).not.toContain('OPay');
+    expect(serialized).not.toContain('bankDetails');
+  });
+
   // The terms text lives in the frontend; the router login page and this API must agree on its version.
   test.runIf(existsSync('../frontend/src/features/portal/terms.json'))('terms version is the same everywhere', () => {
     const json = JSON.parse(readFileSync('../frontend/src/features/portal/terms.json', 'utf8'));

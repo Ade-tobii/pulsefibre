@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Field'
-import { useAuth } from './AuthProvider'
+import { useAuth } from './auth-context'
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),

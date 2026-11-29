@@ -8,7 +8,7 @@ import type { Plan, PlanCategory } from '@/types/api'
 import { naira } from '@/utils/format'
 import { useCreatePlan, usePlans, useUpdatePlan } from './api'
 import { groupPlans, PLAN_CATEGORIES } from './planCategories'
-import { describePlan } from './RecordPaymentForm'
+import { describePlan } from './plan-utils'
 
 export default function PlansPage() {
   const { data: plans = [], isPending, error, refetch } = usePlans()

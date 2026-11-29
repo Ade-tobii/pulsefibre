@@ -59,3 +59,12 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   pos: 'POS',
   other: 'Other',
 }
+
+/** Normalize a Nigerian phone number into digits suitable for https://wa.me/<digits>. */
+export function toIntlPhone(phone: string) {
+  const digits = phone.replace(/\D/g, '')
+  if (!digits) return null
+  if (digits.startsWith('0') && digits.length === 11) return `234${digits.slice(1)}`
+  if (digits.length === 10) return `234${digits}`
+  return digits
+}

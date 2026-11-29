@@ -30,3 +30,55 @@ export function addMonthsToKey(key, n) {
 export function lastMonthKeys(key, n) {
   return Array.from({ length: n }, (_, i) => addMonthsToKey(key, i - (n - 1)));
 }
+
+const pad2 = (n) => String(n).padStart(2, '0');
+const fmtYmd = (y, m, d) => `${y}-${pad2(m)}-${pad2(d)}`;
+
+/** Calendar window [startDate, endDate) for an ISP monthly FUP reset day (1..28). */
+export function billingCycleWindow(now = new Date(), resetDay = 1, timeZone = config.timezone) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(now));
+  const num = (t) => Number(parts.find((p) => p.type === t).value);
+  const year = num('year');
+  const month = num('month');
+  const day = num('day');
+  const reset = Math.min(28, Math.max(1, Math.trunc(Number(resetDay) || 1)));
+
+  let startYear = year;
+  let startMonth = month;
+  let endYear = year;
+  let endMonth = month;
+
+  if (day >= reset) {
+    endMonth += 1;
+    if (endMonth > 12) {
+      endMonth = 1;
+      endYear += 1;
+    }
+  } else {
+    startMonth -= 1;
+    if (startMonth < 1) {
+      startMonth = 12;
+      startYear -= 1;
+    }
+  }
+
+  const startUtc = Date.UTC(startYear, startMonth - 1, reset);
+  const endUtc = Date.UTC(endYear, endMonth - 1, reset);
+  const todayUtc = Date.UTC(year, month - 1, day);
+  const daysTotal = Math.round((endUtc - startUtc) / DAY);
+  const daysElapsed = Math.max(1, Math.round((todayUtc - startUtc) / DAY) + 1);
+  const daysRemaining = Math.max(0, daysTotal - daysElapsed);
+
+  return {
+    startDate: fmtYmd(startYear, startMonth, reset),
+    endDate: fmtYmd(endYear, endMonth, reset),
+    daysElapsed,
+    daysTotal,
+    daysRemaining,
+  };
+}

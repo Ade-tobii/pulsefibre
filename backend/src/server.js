@@ -15,16 +15,19 @@ async function main() {
   const server = createApp().listen(config.port, () =>
     logger.info({ port: config.port, mode: config.network.mode }, `${config.businessName} API listening`),
   );
-  const stopJobs = config.jobsEnabled ? startScheduler() : () => {};
+  const stopJobs = config.jobsEnabled ? startScheduler() : async () => {};
 
+  let shuttingDown = false;
   const shutdown = (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     logger.info({ signal }, 'shutting down');
-    stopJobs();
+    setTimeout(() => process.exit(1), 10_000).unref();
     server.close(async () => {
+      await stopJobs();
       await sequelize.close();
       process.exit(0);
     });
-    setTimeout(() => process.exit(1), 10_000).unref();
   };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);

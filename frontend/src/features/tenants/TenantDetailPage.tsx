@@ -1,18 +1,22 @@
+import { AlertTriangle, Check, Copy, OctagonAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BarChart } from '@/components/charts/BarChart'
 import { Meter } from '@/components/charts/Meter'
 import { Badge, OnlineDot, SubscriptionBadge, TenantStatusBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { buttonClass } from '@/components/ui/button-styles'
 import { Card, CardHeader, EmptyState, ErrorState, Spinner } from '@/components/ui/Card'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { Input } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
+import { useToast } from '@/components/ui/toast-context'
 import { useNetworkStatus } from '@/features/network/api'
 import { useCancelSubscription } from '@/features/payments/api'
 import { RecordPaymentForm } from '@/features/payments/RecordPaymentForm'
 import { ApiError } from '@/lib/api-client'
 import type { NetworkStatus, TenantDetail } from '@/types/api'
-import { bytes, date, dateTime, duration, naira, PAYMENT_METHOD_LABELS, relative, shortDay } from '@/utils/format'
+import { bytes, date, dateTime, duration, naira, PAYMENT_METHOD_LABELS, relative, shortDay, toIntlPhone } from '@/utils/format'
 import {
   tenantsApi,
   useAddDevice,
@@ -32,8 +36,11 @@ export default function TenantDetailPage() {
   const { data: network } = useNetworkStatus()
   const [paying, setPaying] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [confirmSuspend, setConfirmSuspend] = useState(false)
+  const [now] = useState(() => Date.now())
   const action = useTenantAction(id)
   const update = useUpdateTenant(id)
+  const { toast } = useToast()
 
   if (isPending) return <Spinner />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
@@ -59,7 +66,7 @@ export default function TenantDetailPage() {
           </p>
           {t.notes ? <p className="mt-1 text-sm text-ink-muted">{t.notes}</p> : null}
           <p className="mt-1 text-xs text-ink-muted">
-            {t.termsAcceptedAt ? `✓ Accepted terms ${dateTime(t.termsAcceptedAt)} (v${t.termsVersion})` : '○ Has not accepted the terms yet (asked on first portal sign-in)'}
+            {t.termsAcceptedAt ? `✓ Accepted terms ${dateTime(t.termsAcceptedAt)} (v${t.termsVersion})` : 'Has not accepted the terms yet (asked on first portal sign-in)'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -68,34 +75,51 @@ export default function TenantDetailPage() {
             Edit
           </Button>
           {t.status === 'active' ? (
-            <Button
-              variant="ghost"
-              loading={action.isPending && action.variables === 'suspend'}
-              onClick={() => {
-                if (confirm(`Suspend ${t.fullName}? Their internet will be cut off until you reactivate them.`)) action.mutate('suspend')
-              }}
-            >
+            <Button variant="ghost" loading={action.isPending && action.variables === 'suspend'} onClick={() => setConfirmSuspend(true)}>
               Suspend
             </Button>
           ) : (
-            <Button variant="secondary" loading={action.isPending} onClick={() => action.mutate('reactivate')}>
+            <Button
+              variant="secondary"
+              loading={action.isPending}
+              onClick={() =>
+                action.mutate('reactivate', {
+                  onSuccess: () => toast(`${t.fullName} reactivated`),
+                })
+              }
+            >
               Reactivate
             </Button>
           )}
         </div>
       </header>
 
-      {t.sharingFlaggedAt && Date.now() - new Date(t.sharingFlaggedAt).getTime() < 14 * 86_400_000 ? (
-        <div role="status" className="mb-6 rounded-xl border border-warning bg-warning/15 px-4 py-3 text-sm">
-          ▲ <span className="font-medium">Hotspot sharing detected</span> on their time pass, last seen {relative(t.sharingFlaggedAt)}. Check the
-          reminders on the Overview for a ready-made WhatsApp warning.
+      {t.sharingFlaggedAt && now - new Date(t.sharingFlaggedAt).getTime() < 14 * 86_400_000 ? (
+        <div role="status" className="mb-6 flex items-start gap-2.5 rounded-xl border border-warning bg-warning/15 px-4 py-3 text-sm">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            <span className="font-medium">Hotspot sharing detected</span> on their time pass, last seen {relative(t.sharingFlaggedAt)}. Check the
+            reminders on the Overview for a ready-made WhatsApp warning.
+          </span>
         </div>
       ) : null}
 
       {t.networkSyncError ? (
         <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-critical/40 bg-critical/5 px-4 py-3 text-sm">
-          <span className="text-critical-ink">■ Router update failed: {t.networkSyncError}</span>
-          <Button size="sm" variant="secondary" loading={action.isPending && action.variables === 'sync'} onClick={() => action.mutate('sync')}>
+          <span className="flex items-center gap-2 text-critical-ink">
+            <OctagonAlert className="h-4 w-4 shrink-0" aria-hidden />
+            Router update failed: {t.networkSyncError}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={action.isPending && action.variables === 'sync'}
+            onClick={() =>
+              action.mutate('sync', {
+                onSuccess: () => toast('Router sync retried', 'info'),
+              })
+            }
+          >
             Retry now
           </Button>
         </div>
@@ -103,13 +127,13 @@ export default function TenantDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <CurrentPlanCard tenant={t} onRenew={() => setPaying(true)} />
+          <CurrentPlanCard tenant={t} now={now} onRenew={() => setPaying(true)} />
           {network?.capabilities.metering ? <UsageCard tenantId={id} /> : null}
           {network?.capabilities.liveSessions ? <SessionsCard tenantId={id} /> : null}
           <PaymentsCard tenant={t} />
         </div>
         <div className="space-y-6">
-          <CredentialsCard tenantId={id} />
+          <CredentialsCard tenant={t} />
           <DevicesCard tenant={t} network={network} />
           <PlanHistoryCard tenant={t} />
         </div>
@@ -125,16 +149,33 @@ export default function TenantDetailPage() {
           onSubmit={async (input) => {
             await update.mutateAsync(input)
             setEditing(false)
+            toast('Tenant updated')
           }}
         />
       </Modal>
+      <ConfirmModal
+        open={confirmSuspend}
+        onClose={() => setConfirmSuspend(false)}
+        title={`Suspend ${t.fullName}?`}
+        description="Their internet access will be cut off immediately until you reactivate them."
+        confirmLabel="Suspend tenant"
+        loading={action.isPending && action.variables === 'suspend'}
+        onConfirm={async () => {
+          await action.mutateAsync('suspend')
+          setConfirmSuspend(false)
+          toast(`${t.fullName} suspended`, 'info')
+        }}
+      />
     </>
   )
 }
 
-function CurrentPlanCard({ tenant: t, onRenew }: { tenant: TenantDetail; onRenew: () => void }) {
-  const s = t.activeSubscription ?? t.subscriptions.find((x) => x.status === 'exhausted' && new Date(x.endsAt) > new Date()) ?? null
+function CurrentPlanCard({ tenant: t, now, onRenew }: { tenant: TenantDetail; now: number; onRenew: () => void }) {
+  const s = t.activeSubscription ?? t.subscriptions.find((x) => x.status === 'exhausted' && new Date(x.endsAt).getTime() > now) ?? null
   const cancel = useCancelSubscription()
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const { toast } = useToast()
+
   return (
     <Card>
       <CardHeader title="Current plan" action={s ? <SubscriptionBadge status={s.status} /> : null} />
@@ -187,17 +228,23 @@ function CurrentPlanCard({ tenant: t, onRenew }: { tenant: TenantDetail; onRenew
             <Button size="sm" onClick={onRenew}>
               {s.status === 'exhausted' ? 'Top up / renew' : 'Renew or top up'}
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              loading={cancel.isPending}
-              onClick={() => {
-                if (confirm(`Cancel ${s.planName}? Access stops now. The payment stays on record.`)) cancel.mutate(s.id)
-              }}
-            >
+            <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => setConfirmCancel(true)}>
               Cancel plan
             </Button>
           </div>
+          <ConfirmModal
+            open={confirmCancel}
+            onClose={() => setConfirmCancel(false)}
+            title={`Cancel ${s.planName}?`}
+            description="Access stops now. The payment stays on record."
+            confirmLabel="Cancel plan"
+            loading={cancel.isPending}
+            onConfirm={async () => {
+              await cancel.mutateAsync(s.id)
+              setConfirmCancel(false)
+              toast(`${s.planName} cancelled`, 'info')
+            }}
+          />
         </div>
       )}
     </Card>
@@ -306,10 +353,13 @@ function PaymentsCard({ tenant }: { tenant: TenantDetail }) {
   )
 }
 
-function CredentialsCard({ tenantId }: { tenantId: string }) {
+function CredentialsCard({ tenant }: { tenant: TenantDetail }) {
   const [creds, setCreds] = useState<Credentials | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const { toast } = useToast()
 
   const run = async (fn: () => Promise<{ data: Credentials }>) => {
     setBusy(true)
@@ -323,11 +373,25 @@ function CredentialsCard({ tenantId }: { tenantId: string }) {
     }
   }
 
+  const intlPhone = toIntlPhone(tenant.phone)
+  const firstName = tenant.fullName.split(' ')[0]
+  const portalUrl = `${window.location.origin}/my`
+  const waHref =
+    creds && intlPhone
+      ? `https://wa.me/${intlPhone}?text=${encodeURIComponent(
+          `Hi ${firstName}, here is your PulseFibre Wi-Fi login (${tenant.flatLabel}):\n` +
+            `Username: ${creds.username}\n` +
+            `Password: ${creds.password}\n\n` +
+            `${creds.howToConnect}\n` +
+            `Check your data & renew anytime at ${portalUrl}`,
+        )}`
+      : null
+
   return (
     <Card>
       <CardHeader title="Wi-Fi login" />
       {creds ? (
-        <div className="space-y-2 text-sm">
+        <div className="space-y-3 text-sm">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <dt className="text-ink-2">Username</dt>
             <dd className="font-mono">{creds.username}</dd>
@@ -335,22 +399,52 @@ function CredentialsCard({ tenantId }: { tenantId: string }) {
             <dd className="font-mono">{creds.password}</dd>
           </dl>
           <p className="text-xs text-ink-muted">{creds.howToConnect}</p>
-          <div className="flex gap-2 pt-1">
-            <Button size="sm" variant="secondary" onClick={() => setCreds(null)}>
-              Hide
-            </Button>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {waHref ? (
+              <a href={waHref} target="_blank" rel="noreferrer" className={buttonClass({ size: 'sm' })}>
+                Send on WhatsApp
+              </a>
+            ) : null}
             <Button
               size="sm"
-              variant="ghost"
-              loading={busy}
-              onClick={() => confirm('Generate a new password? The old one stops working.') && run(() => tenantsApi.resetCredentials(tenantId))}
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(`Username: ${creds.username}\nPassword: ${creds.password}`)
+                  setCopied(true)
+                  toast('Login details copied')
+                  window.setTimeout(() => setCopied(false), 2000)
+                } catch {
+                  toast('Could not copy automatically', 'error')
+                }
+              }}
             >
+              {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+              {copied ? 'Copied' : 'Copy'}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setCreds(null)}>
+              Hide
+            </Button>
+            <Button size="sm" variant="ghost" loading={busy} onClick={() => setConfirmReset(true)}>
               New password
             </Button>
           </div>
+          <ConfirmModal
+            open={confirmReset}
+            onClose={() => setConfirmReset(false)}
+            title="Generate a new password?"
+            description="Their old Wi-Fi password and active tenant portal session will stop working immediately."
+            confirmLabel="Reset password"
+            loading={busy}
+            onConfirm={async () => {
+              await run(() => tenantsApi.resetCredentials(tenant.id))
+              setConfirmReset(false)
+              toast('Password reset')
+            }}
+          />
         </div>
       ) : (
-        <Button size="sm" variant="secondary" loading={busy} onClick={() => run(() => tenantsApi.credentials(tenantId))}>
+        <Button size="sm" variant="secondary" loading={busy} onClick={() => run(() => tenantsApi.credentials(tenant.id))}>
           Show login details
         </Button>
       )}
@@ -365,6 +459,8 @@ function DevicesCard({ tenant, network }: { tenant: TenantDetail; network?: Netw
   const [mac, setMac] = useState('')
   const [label, setLabel] = useState('')
   const [err, setErr] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<{ id: string; mac: string } | null>(null)
+  const { toast } = useToast()
   const manual = network?.mode === 'manual'
   const limit = tenant.activeSubscription?.maxDevices
 
@@ -374,7 +470,7 @@ function DevicesCard({ tenant, network }: { tenant: TenantDetail; network?: Netw
         title="Devices"
         subtitle={
           manual
-            ? 'Register each phone/laptop so you can allow it on the MTN router'
+            ? 'Register each phone/laptop so you can allow it on your ISP router'
             : 'Discovered automatically when they log in'
         }
       />
@@ -394,8 +490,8 @@ function DevicesCard({ tenant, network }: { tenant: TenantDetail; network?: Netw
               <button
                 type="button"
                 aria-label={`Remove device ${d.macAddress}`}
-                className="text-xs text-ink-2 hover:text-critical-ink"
-                onClick={() => confirm('Remove this device?') && remove.mutate(d.id)}
+                className="cursor-pointer rounded-md px-2.5 py-2 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-critical-ink"
+                onClick={() => setRemoving({ id: d.id, mac: d.macAddress })}
               >
                 Remove
               </button>
@@ -404,7 +500,10 @@ function DevicesCard({ tenant, network }: { tenant: TenantDetail; network?: Netw
         </ul>
       )}
       {limit && tenant.devices.length > limit ? (
-        <p className="mt-2 text-xs text-ink-2">▲ Plan allows {limit} at once; {tenant.devices.length} registered.</p>
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-2">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          Plan allows {limit} at once; {tenant.devices.length} registered.
+        </p>
       ) : null}
 
       <form
@@ -416,6 +515,7 @@ function DevicesCard({ tenant, network }: { tenant: TenantDetail; network?: Netw
             await add.mutateAsync({ macAddress: mac, label: label || undefined })
             setMac('')
             setLabel('')
+            toast('Device added')
           } catch (e2) {
             setErr(e2 instanceof ApiError ? e2.message : 'Could not add device')
           }
@@ -427,6 +527,21 @@ function DevicesCard({ tenant, network }: { tenant: TenantDetail; network?: Netw
           Add device
         </Button>
       </form>
+
+      <ConfirmModal
+        open={Boolean(removing)}
+        onClose={() => setRemoving(null)}
+        title="Remove device?"
+        description={removing ? `Remove ${removing.mac} from ${tenant.fullName}'s devices?` : ''}
+        confirmLabel="Remove device"
+        loading={remove.isPending}
+        onConfirm={async () => {
+          if (!removing) return
+          await remove.mutateAsync(removing.id)
+          setRemoving(null)
+          toast('Device removed', 'info')
+        }}
+      />
     </Card>
   )
 }
